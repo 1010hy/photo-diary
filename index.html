@@ -566,17 +566,21 @@ addEventListener('hashchange',()=>{if(!editing)render()});
 
 /* ---------- long-press / handle drag: reorder, or drop a photo on a photo to make a collage ---------- */
 {
-  let el=null,list=null,timer=0,sx=0,sy=0,grab=0,y=0,raf=0,tgt=null;
+  let el=null,list=null,timer=0,sx=0,sy=0,grab=0,y=0,raf=0,tgt=null,off=0;
   const blks=()=>[...list.children].filter(c=>c.classList.contains('blk'));
   function start(b,cy){
     el=b;list=b.parentElement;const r=el.getBoundingClientRect();y=cy;tgt=null;
     el.classList.add('lift');document.body.classList.add('dragging');
-    grab=(cy-r.top)*(el.getBoundingClientRect().height/r.height);
+    /* blocks shrink to half size: scroll so the pressed block stays under the finger */
+    const r2=el.getBoundingClientRect();grab=(cy-r.top)*(r2.height/r.height);
+    scrollBy(0,r2.top-(cy-grab));
+    /* if the page could not scroll that far (top or bottom of the page), keep the block where it is so the order does not jump */
+    off=el.getBoundingClientRect().top-(cy-grab);
     place();raf=requestAnimationFrame(loop);
   }
   function setTgt(t){if(t===tgt)return;tgt&&tgt.classList.remove('drop');tgt=t;tgt&&tgt.classList.add('drop')}
   function place(){
-    const lr=list.getBoundingClientRect(),fy=y-lr.top,top=fy-grab;
+    const lr=list.getBoundingClientRect(),fy=y-lr.top+off,top=fy-grab;
     const sib=blks().filter(s=>s!==el);
     let t=null;
     if(el.dataset.k!=='text'&&el.dataset.k!=='video')for(const s of sib){
