@@ -97,6 +97,11 @@ textarea::placeholder{color:var(--mut)}
 .rb{margin:0 0 12px}
 .rb p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
 .rb .cap{margin-top:8px}
+.tw{display:flex;gap:4px;align-items:flex-start}
+.tw p{flex:1;min-width:0}
+.cp{flex:none;width:34px;height:34px;margin:-4px -8px 0 0;padding:0;border:0;background:transparent;color:var(--mut);display:grid;place-items:center;border-radius:8px;cursor:pointer}
+.cp:active{background:var(--soft)}
+.cp svg{width:17px;height:17px}
 .empty{color:var(--mut);background:var(--card);border-radius:16px;padding:22px 18px;text-align:center}
 .days{display:grid;gap:12px}
 .day{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
@@ -303,9 +308,11 @@ function blockEdit(b){
   if(b.type==='photo')return `<div class="blk m" data-id="${b.id}" data-k="photo"><div class="ph" style="aspect-ratio:${b.p.w}/${b.p.h}"><img data-p="${esc(b.p.id)}" alt="">${hd}${del}</div><textarea class="cap" data-t="${b.id}" rows="1" placeholder="이 사진에 대한 글">${esc(b.text)}</textarea></div>`;
   return `<div class="blk m" data-id="${b.id}" data-k="collage"><div class="cw">${collageHTML(b,true)}${hd}${del}<div class="cbar"><button data-lay="${b.id}">콜라주 변경</button>${b.photos.length<MAXC?`<button data-addc="${b.id}">+ 사진</button>`:''}</div></div><textarea class="cap" data-t="${b.id}" rows="1" placeholder="이 사진들에 대한 글">${esc(b.text)}</textarea></div>`;
 }
+const COPY_BTN='<button class="cp" data-copy aria-label="글 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button>';
+function textRow(text,cls){return `<div class="tw${cls?' '+cls:''}"><p>${esc(text)}</p>${text.trim()?COPY_BTN:''}</div>`}
 function blockRead(b){
-  if(b.type==='text')return `<div class="rb"><p>${esc(b.text)}</p></div>`;
-  const cap=b.text.trim()?`<p class="cap">${esc(b.text)}</p>`:'';
+  if(b.type==='text')return `<div class="rb">${textRow(b.text,'')}</div>`;
+  const cap=b.text.trim()?textRow(b.text,'cap'):'';
   if(b.type==='video')return `<div class="rb">${videoHTML(b)}${cap}</div>`;
   if(b.type==='photo')return `<div class="rb"><div class="ph" style="aspect-ratio:${b.p.w}/${b.p.h}"><img data-p="${esc(b.p.id)}" alt=""></div>${cap}</div>`;
   return `<div class="rb">${collageHTML(b,false)}${cap}</div>`;
@@ -351,6 +358,12 @@ function renderDay(k){
 
 /* ---------- actions ---------- */
 const toastEl=$('#toast');let toastT=0;
+/* copy one block's text; Safari needs this to run inside the tap, so no await before writeText */
+function copyText(txt){
+  const ok=()=>toast('복사했어요.'),fail=()=>toast('복사하지 못했어요. 글을 길게 눌러 복사해 주세요.',2600);
+  const old=()=>{const a=document.createElement('textarea');a.value=txt;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(a);a.focus();a.setSelectionRange(0,txt.length);let r=false;try{r=document.execCommand('copy')}catch(e){}a.remove();r?ok():fail()};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,old);else old();
+}
 function toast(m,ms=1800){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('on'),ms)}
 function choose(msg,opts){return new Promise(res=>{$('#mmsg').textContent=msg;const r=$('#mrow');r.className='row'+(opts.length>1?' col3':'');r.innerHTML=opts.map((o,i)=>`<button class="${o.c||'sec'}" data-i="${i}">${esc(o.l)}</button>`).join('')+'<button class="sec" data-i="-1">취소</button>';const m=$('#modal');m.hidden=false;r.onclick=e=>{const b=e.target.closest('button');if(!b)return;m.hidden=true;r.onclick=null;const i=+b.dataset.i;res(i<0?null:opts[i].v)}})}
 function ask(msg,yes='삭제'){return choose(msg,[{v:true,l:yes,c:'pri danger'}]).then(v=>!!v)}
@@ -508,6 +521,7 @@ async function loadDraft(){const d=await get('kv','draft').catch(()=>null);retur
 view.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-sw]');if(!t)return;
   const d=t.dataset;
+  if(d.copy!==undefined){const p=t.parentElement.querySelector('p');if(p)copyText(p.textContent);return}
   if(d.play){const ph=t.closest('.ph');const v=document.createElement('video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');if(d.th)photoUrl(d.th).then(u=>{if(u)v.poster=u});
     let src='';try{src=await videoUrl(d.play)}catch(e){}
     if(!src){toast('동영상 파일을 읽지 못했어요. 블록을 지우고 다시 넣어 주세요.',3200);return}
