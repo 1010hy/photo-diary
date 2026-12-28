@@ -165,6 +165,10 @@ const $=s=>document.querySelector(s);
 const view=$('#view'),hdr=$('#hdr');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+/* safe values: ids are letters, digits, - and _ only; sizes are positive finite numbers */
+const ID_RE=/^[A-Za-z0-9_-]{1,64}$/;
+const okId=v=>typeof v==='string'&&ID_RE.test(v);
+const N=(v,d,max=1e5)=>{v=Number(v);return Number.isFinite(v)&&v>0&&v<=max?v:d};
 const pad=n=>String(n).padStart(2,'0');
 const dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const keyDate=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
@@ -259,12 +263,12 @@ const LAY={
 };
 const MAXC=6;
 function collageHTML(b,edit){
-  const n=b.photos.length,L=LAY[n][(b.lay||0)%LAY[n].length];
+  const n=b.photos.length,L=LAY[n][(Math.abs(Math.trunc(Number(b.lay)))||0)%LAY[n].length];
   if(b.mode==='slide'){
-    const dm=id=>(b.dims&&b.dims[id])||[3,4],mx=Math.max(...b.photos.map(id=>dm(id)[0]/dm(id)[1]));
-    return `<div class="sw" style="aspect-ratio:${Math.max(mx,.8).toFixed(4)}"><div class="sl">${b.photos.map((p,i)=>`<div class="sli${edit&&sel&&sel.b===b.id&&sel.i===i?' sel':''}" data-r="${(dm(p)[0]/dm(p)[1]).toFixed(4)}" ${edit?`data-sw="${b.id}:${i}" role="button" aria-label="${i+1}번째 사진"`:''}><img data-p="${esc(p)}" alt="">${edit&&sel&&sel.b===b.id&&sel.i===i?`<button class="rm" data-rmc="${b.id}:${i}">이 사진 빼기</button>`:''}</div>`).join('')}</div><span class="slc">1 / ${b.photos.length}</span><button class="sla prev" data-slnav="-1" aria-label="이전 사진">‹</button><button class="sla next" data-slnav="1" aria-label="다음 사진">›</button></div>`;
+    const dm=id=>{const x=b.dims&&b.dims[id];return Array.isArray(x)?[N(x[0],3),N(x[1],4)]:[3,4]},mx=Math.max(...b.photos.map(id=>dm(id)[0]/dm(id)[1]));
+    return `<div class="sw" style="aspect-ratio:${Math.max(mx,.8).toFixed(4)}"><div class="sl">${b.photos.map((p,i)=>`<div class="sli${edit&&sel&&sel.b===b.id&&sel.i===i?' sel':''}" data-r="${(dm(p)[0]/dm(p)[1]).toFixed(4)}" ${edit?`data-sw="${esc(b.id)}:${i}" role="button" aria-label="${i+1}번째 사진"`:''}><img data-p="${esc(p)}" alt="">${edit&&sel&&sel.b===b.id&&sel.i===i?`<button class="rm" data-rmc="${esc(b.id)}:${i}">이 사진 빼기</button>`:''}</div>`).join('')}</div><span class="slc">1 / ${b.photos.length}</span><button class="sla prev" data-slnav="-1" aria-label="이전 사진">‹</button><button class="sla next" data-slnav="1" aria-label="다음 사진">›</button></div>`;
   }
-  return `<div class="col" style="grid-template-areas:${L.a};grid-template-columns:${L.c};grid-template-rows:${L.r};aspect-ratio:${L.ar}">${b.photos.map((p,i)=>`<div class="tile${edit&&sel&&sel.b===b.id&&sel.i===i?' sel':''}" style="grid-area:${'abcdef'[i]}" ${edit?`data-sw="${b.id}:${i}" role="button" aria-label="${i+1}번째 사진"`:''}><img data-p="${esc(p)}" alt="">${edit&&sel&&sel.b===b.id&&sel.i===i?`<button class="rm" data-rmc="${b.id}:${i}">이 사진 빼기</button>`:''}</div>`).join('')}</div>`;
+  return `<div class="col" style="grid-template-areas:${L.a};grid-template-columns:${L.c};grid-template-rows:${L.r};aspect-ratio:${L.ar}">${b.photos.map((p,i)=>`<div class="tile${edit&&sel&&sel.b===b.id&&sel.i===i?' sel':''}" style="grid-area:${'abcdef'[i]}" ${edit?`data-sw="${esc(b.id)}:${i}" role="button" aria-label="${i+1}번째 사진"`:''}><img data-p="${esc(p)}" alt="">${edit&&sel&&sel.b===b.id&&sel.i===i?`<button class="rm" data-rmc="${esc(b.id)}:${i}">이 사진 빼기</button>`:''}</div>`).join('')}</div>`;
 }
 
 /* ---------- state ---------- */
@@ -300,13 +304,13 @@ function composerHTML(){
   <div class="adds"><button data-add="photo">${ICON.photo}사진·동영상</button><button data-add="collage">${ICON.collage}콜라주</button></div>
   ${media>1?'<p class="note">사진을 길게 눌러 다른 사진 위에 놓으면 콜라주로 묶여요.</p>':bl.length>1?'<p class="note">≡를 끌거나 블록을 길게 누르면 화면이 작아지고 순서를 바꿀 수 있어요.</p>':''}`;
 }
-const videoHTML=(b,extra='')=>`<div class="ph vd" style="aspect-ratio:${b.v.w}/${b.v.h}">${b.v.th?`<img data-p="${esc(b.v.th)}" alt="">`:''}<button class="play" data-play="${esc(b.v.id)}" data-th="${esc(b.v.th||'')}" aria-label="동영상 재생">▶</button>${b.v.dur?`<span class="dur">${fmtDur(b.v.dur)}</span>`:''}${extra}</div>`;
+const videoHTML=(b,extra='')=>`<div class="ph vd" style="aspect-ratio:${N(b.v.w,16)}/${N(b.v.h,9)}">${b.v.th?`<img data-p="${esc(b.v.th)}" alt="">`:''}<button class="play" data-play="${esc(b.v.id)}" data-th="${esc(b.v.th||'')}" aria-label="동영상 재생">▶</button>${N(b.v.dur,0,1e7)?`<span class="dur">${fmtDur(N(b.v.dur,0,1e7))}</span>`:''}${extra}</div>`;
 function blockEdit(b){
-  const hd='<span class="hd ov tl" aria-label="순서 옮기기">≡</span>',del=`<button class="ov tr" data-del="${b.id}" aria-label="블록 지우기">×</button>`;
-  if(b.type==='text')return `<div class="blk t" data-id="${b.id}" data-k="text"><textarea data-t="${b.id}" rows="2" placeholder="지금 무슨 일이 있었나요?">${esc(b.text)}</textarea><div class="tc"><span class="hd" aria-label="순서 옮기기">≡</span><button class="x" data-del="${b.id}" aria-label="글 지우기">×</button></div></div>`;
-  if(b.type==='video')return `<div class="blk m" data-id="${b.id}" data-k="video">${videoHTML(b,hd+del)}<textarea class="cap" data-t="${b.id}" rows="1" placeholder="이 동영상에 대한 글">${esc(b.text)}</textarea></div>`;
-  if(b.type==='photo')return `<div class="blk m" data-id="${b.id}" data-k="photo"><div class="ph" style="aspect-ratio:${b.p.w}/${b.p.h}"><img data-p="${esc(b.p.id)}" alt="">${hd}${del}</div><textarea class="cap" data-t="${b.id}" rows="1" placeholder="이 사진에 대한 글">${esc(b.text)}</textarea></div>`;
-  return `<div class="blk m" data-id="${b.id}" data-k="collage"><div class="cw">${collageHTML(b,true)}${hd}${del}<div class="cbar"><button data-lay="${b.id}">콜라주 변경</button>${b.photos.length<MAXC?`<button data-addc="${b.id}">+ 사진</button>`:''}</div></div><textarea class="cap" data-t="${b.id}" rows="1" placeholder="이 사진들에 대한 글">${esc(b.text)}</textarea></div>`;
+  const hd='<span class="hd ov tl" aria-label="순서 옮기기">≡</span>',del=`<button class="ov tr" data-del="${esc(b.id)}" aria-label="블록 지우기">×</button>`;
+  if(b.type==='text')return `<div class="blk t" data-id="${esc(b.id)}" data-k="text"><textarea data-t="${esc(b.id)}" rows="2" placeholder="지금 무슨 일이 있었나요?">${esc(b.text)}</textarea><div class="tc"><span class="hd" aria-label="순서 옮기기">≡</span><button class="x" data-del="${esc(b.id)}" aria-label="글 지우기">×</button></div></div>`;
+  if(b.type==='video')return `<div class="blk m" data-id="${esc(b.id)}" data-k="video">${videoHTML(b,hd+del)}<textarea class="cap" data-t="${esc(b.id)}" rows="1" placeholder="이 동영상에 대한 글">${esc(b.text)}</textarea></div>`;
+  if(b.type==='photo')return `<div class="blk m" data-id="${esc(b.id)}" data-k="photo"><div class="ph" style="aspect-ratio:${N(b.p.w,3)}/${N(b.p.h,4)}"><img data-p="${esc(b.p.id)}" alt="">${hd}${del}</div><textarea class="cap" data-t="${esc(b.id)}" rows="1" placeholder="이 사진에 대한 글">${esc(b.text)}</textarea></div>`;
+  return `<div class="blk m" data-id="${esc(b.id)}" data-k="collage"><div class="cw">${collageHTML(b,true)}${hd}${del}<div class="cbar"><button data-lay="${esc(b.id)}">콜라주 변경</button>${b.photos.length<MAXC?`<button data-addc="${esc(b.id)}">+ 사진</button>`:''}</div></div><textarea class="cap" data-t="${esc(b.id)}" rows="1" placeholder="이 사진들에 대한 글">${esc(b.text)}</textarea></div>`;
 }
 const COPY_BTN='<button class="cp" data-copy aria-label="글 복사"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg></button>';
 function textRow(text,cls){return `<div class="tw${cls?' '+cls:''}"><p>${esc(text)}</p>${text.trim()?COPY_BTN:''}</div>`}
@@ -314,11 +318,11 @@ function blockRead(b){
   if(b.type==='text')return `<div class="rb">${textRow(b.text,'')}</div>`;
   const cap=b.text.trim()?textRow(b.text,'cap'):'';
   if(b.type==='video')return `<div class="rb">${videoHTML(b)}${cap}</div>`;
-  if(b.type==='photo')return `<div class="rb"><div class="ph" style="aspect-ratio:${b.p.w}/${b.p.h}"><img data-p="${esc(b.p.id)}" alt=""></div>${cap}</div>`;
+  if(b.type==='photo')return `<div class="rb"><div class="ph" style="aspect-ratio:${N(b.p.w,3)}/${N(b.p.h,4)}"><img data-p="${esc(b.p.id)}" alt=""></div>${cap}</div>`;
   return `<div class="rb">${collageHTML(b,false)}${cap}</div>`;
 }
 function partHTML(p){
-  return `<article class="part"><div class="phd"><span class="ft">${firstSaved(p)}</span><span class="sp"></span><button data-edit="${p.id}">고치기</button><button data-delp="${p.id}">지우기</button></div>${p.blocks.map(blockRead).join('')}</article>`;
+  return `<article class="part"><div class="phd"><span class="ft">${firstSaved(p)}</span><span class="sp"></span><button data-edit="${esc(p.id)}">고치기</button><button data-delp="${esc(p.id)}">지우기</button></div>${p.blocks.map(blockRead).join('')}</article>`;
 }
 const byDay=k=>parts.filter(p=>p.day===k).sort((a,b)=>a.at-b.at);
 function autosize(){view.querySelectorAll('textarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'})}
@@ -343,7 +347,7 @@ function renderList(){
     const ps=byDay(k),blocks=ps.flatMap(p=>p.blocks);
     const ph=blocks.find(b=>b.type!=='text'),pid=ph?(ph.type==='photo'?ph.p.id:ph.type==='video'?ph.v.th:ph.photos[0]):null;
     const txt=blocks.map(b=>b.text.trim()).find(Boolean)||'사진 기록';
-    return `<button class="day" data-day="${k}"><span class="th">${pid?`<img data-p="${esc(pid)}" alt="">`:keyDate(k).getDate()}</span><span><b>${dateLabel(k)}</b><span>${esc(txt)}</span></span></button>`}).join('')||'<div class="empty">쓰기 화면에서 첫 일기를 남겨 보세요.</div>'}</div>
+    return `<button class="day" data-day="${esc(k)}"><span class="th">${pid?`<img data-p="${esc(pid)}" alt="">`:keyDate(k).getDate()}</span><span><b>${dateLabel(k)}</b><span>${esc(txt)}</span></span></button>`}).join('')||'<div class="empty">쓰기 화면에서 첫 일기를 남겨 보세요.</div>'}</div>
   <p class="store" id="store">기록과 사진은 이 기기의 이 브라우저 안에만 저장돼요. 다른 기기나 다른 브라우저에서는 보이지 않아요.</p>
   <div class="bk"><h3>일기 백업</h3><div class="row"><button data-export ${parts.length?'':'disabled'}>일기 내보내기</button><button data-import>일기 가져오기</button></div><p>내보내기는 모든 일기의 글, 사진, 동영상, 날짜를 파일 하나로 저장해요. 동영상이 있으면 파일이 아주 커질 수 있어요. 가져오기는 그 파일을 골라 일기를 되살려요.</p></div></div>`;
   fillImgs(view);
@@ -437,11 +441,20 @@ function b64(buf){const u=buf instanceof Uint8Array?buf:new Uint8Array(buf);let 
 function unb64(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
 const photoIds=bl=>bl.flatMap(b=>b.type==='photo'?[b.p.id]:b.type==='collage'?b.photos:b.type==='video'?[b.v.id,b.v.th].filter(Boolean):[]);
 function b64parts(buf){const u=new Uint8Array(buf),out=[],step=3*262144;for(let i=0;i<u.length;i+=step)out.push(b64(u.subarray(i,i+step)));return out}
+/* save a file: claude.ai's downloads when there, else the iPhone share sheet ("파일에 저장"), else a normal download */
+async function saveFile(name,blob){
+  const dl=window.claude?await claude.use('downloads').catch(()=>null):null;
+  if(dl){await dl.save({filename:name,data:blob});return}
+  const file=new File([blob],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.share&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});return}
+    catch(e){if(e&&e.name==='AbortError')throw {code:'declined'}}
+  }
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
 async function exportAll(){
   if(busy)return;busy=true;
   try{
-    const dl=window.claude?await claude.use('downloads').catch(()=>null):null;
-    if(!dl){toast('이 화면에서는 파일을 저장할 수 없어요.',2600);return}
     toast('내보낼 파일을 만드는 중이에요.',4000);
     const ps=await getAll('parts'),ids=[...new Set(ps.flatMap(p=>photoIds(p.blocks)))];
     const head={format:FMT,version:1,app:'나의 사진 일기',exportedAt:Date.now(),parts:ps};
@@ -450,26 +463,39 @@ async function exportAll(){
       chunks.push((n++?',':'')+meta.slice(0,-1)+',"data":"',...b64parts(r.buf||await r.blob.arrayBuffer()),'"}');if(r.kind==='video')nv++}
     chunks.push(']}');
     const t=new Date(),name=`사진일기-백업-${dayKey(t)}.json`;
-    await dl.save({filename:name,data:new Blob(chunks)});
+    await saveFile(name,new Blob(chunks,{type:'application/json'}));
     toast(`일기 ${ps.length}일을 파일로 저장했어요. 사진 ${n-nv}개, 동영상 ${nv}개가 들어 있어요.`,3000);
   }catch(e){toast(e&&e.code==='declined'?'저장을 취소했어요.':'파일을 저장하지 못했어요.',2600)}
   finally{busy=false}
 }
+function cleanDims(d,ids){const o={};if(d&&typeof d==='object')for(const id of ids){const x=d[id];if(Array.isArray(x))o[id]=[N(x[0],3),N(x[1],4)]}return o}
 function cleanBlock(b){
-  if(!b||typeof b!=='object')return null;const id=String(b.id||uid()),text=String(b.text||'');
+  if(!b||typeof b!=='object')return null;
+  const id=okId(b.id)?b.id:uid(),text=typeof b.text==='string'?b.text:'';
   if(b.type==='text')return {id,type:'text',text};
-  if(b.type==='photo'&&b.p&&b.p.id)return {id,type:'photo',p:{id:String(b.p.id),w:+b.p.w||3,h:+b.p.h||4},text};
-  if(b.type==='video'&&b.v&&b.v.id)return {id,type:'video',v:{id:String(b.v.id),w:+b.v.w||16,h:+b.v.h||9,th:b.v.th?String(b.v.th):null,dur:+b.v.dur||0},text};
-  if(b.type==='collage'&&Array.isArray(b.photos)&&b.photos.length>=2&&b.photos.length<=MAXC){const o={id,type:'collage',photos:b.photos.map(String),lay:+b.lay||0,text};if(b.mode==='slide')o.mode='slide';if(b.dims&&typeof b.dims==='object')o.dims=b.dims;return o}
+  if(b.type==='photo'&&b.p&&okId(b.p.id))return {id,type:'photo',p:{id:b.p.id,w:N(b.p.w,3),h:N(b.p.h,4)},text};
+  if(b.type==='video'&&b.v&&okId(b.v.id)){if(b.v.th&&!okId(b.v.th))return null;return {id,type:'video',v:{id:b.v.id,w:N(b.v.w,16),h:N(b.v.h,9),th:b.v.th||null,dur:N(b.v.dur,0,1e7)},text}}
+  if(b.type==='collage'&&Array.isArray(b.photos)&&b.photos.length>=2&&b.photos.length<=MAXC&&b.photos.every(okId)){
+    const lay=Math.trunc(Number(b.lay));const o={id,type:'collage',photos:[...b.photos],lay:Number.isFinite(lay)&&lay>=0&&lay<100?lay:0,text};
+    if(b.mode==='slide')o.mode='slide';const dims=cleanDims(b.dims,b.photos);if(Object.keys(dims).length)o.dims=dims;return o}
   return null;
 }
+const okDay=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&dayKey(keyDate(d))===d;
+const okTime=v=>{v=Number(v);return Number.isFinite(v)&&v>0&&v<8.64e15?v:undefined};
 async function importFile(f){
   if(!f||busy)return;busy=true;
   try{
     let data;try{data=JSON.parse(await f.text())}catch(e){toast('일기 백업 파일이 아니에요.',2600);return}
     if(!data||data.format!==FMT||!Array.isArray(data.parts)){toast('일기 백업 파일이 아니에요.',2600);return}
-    const inc=data.parts.filter(p=>p&&/^\d{4}-\d\d-\d\d$/.test(p.day)&&Array.isArray(p.blocks)).map(p=>({id:String(p.id||uid()),day:p.day,at:+p.at||keyDate(p.day).getTime(),created:+p.created||+p.at||undefined,blocks:p.blocks.map(cleanBlock).filter(Boolean)})).filter(p=>p.blocks.length);
-    if(!inc.length){toast('파일 안에 가져올 일기가 없어요.',2600);return}
+    let bad=0;
+    const inc=[];
+    for(const p of data.parts){
+      if(!p||typeof p!=='object'||!okDay(p.day)||!Array.isArray(p.blocks)){bad++;continue}
+      const blocks=[];for(const b of p.blocks){const c=cleanBlock(b);if(c)blocks.push(c);else bad++}
+      if(!blocks.length)continue;
+      inc.push({id:okId(p.id)?p.id:uid(),day:p.day,at:okTime(p.at)||keyDate(p.day).getTime(),created:okTime(p.created)||okTime(p.at),blocks});
+    }
+    if(!inc.length){toast(bad?`파일 안의 항목 ${bad}개가 올바르지 않아서 가져오지 않았어요.`:'파일 안에 가져올 일기가 없어요.',2600);return}
     const same=(a,b)=>JSON.stringify(a.blocks)===JSON.stringify(b.blocks);
     const todo=[],clash=[];let skip=0;
     for(const p of inc){const o=byDay(p.day)[0];if(!o)todo.push(p);else if(same(o,p))skip++;else clash.push([o,p])}
@@ -481,10 +507,11 @@ async function importFile(f){
     toast('일기를 가져오는 중이에요.',4000);
     const need=new Set([...todo,...(how==='skip'?[]:clash.map(c=>c[1]))].flatMap(p=>photoIds(p.blocks)));
     for(const ph of (Array.isArray(data.photos)?data.photos:[])){
-      if(!ph||!need.has(String(ph.id))||typeof ph.data!=='string')continue;
-      if(await get('photos',String(ph.id)).catch(()=>null))continue;
-      if(/^video\//.test(ph.type))await put('photos',{id:String(ph.id),blob:new Blob([unb64(ph.data)],{type:ph.type}),type:ph.type,w:+ph.w||16,h:+ph.h||9,kind:'video'});
-      else await put('photos',{id:String(ph.id),buf:unb64(ph.data),type:/^image\//.test(ph.type)?ph.type:'image/jpeg',w:+ph.w||3,h:+ph.h||4});
+      if(!ph||!okId(ph.id)||!need.has(ph.id)||typeof ph.data!=='string')continue;
+      if(await get('photos',ph.id).catch(()=>null))continue;
+      const ty=typeof ph.type==='string'?ph.type.toLowerCase():'';
+      if(/^video\/[a-z0-9.+-]{1,40}$/.test(ty))await put('photos',{id:ph.id,buf:unb64(ph.data),type:ty,w:N(ph.w,16),h:N(ph.h,9),kind:'video'});
+      else await put('photos',{id:ph.id,buf:unb64(ph.data),type:/^image\/(jpeg|png|gif|webp|heic|heif)$/.test(ty)?ty:'image/jpeg',w:N(ph.w,3),h:N(ph.h,4)});
     }
     let added=0,changed=0;
     for(const p of todo){if(parts.some(x=>x.id===p.id))p.id=uid();await put('parts',p);parts.push(p);added++}
@@ -494,7 +521,7 @@ async function importFile(f){
       o.created=Math.min(createdOf(o),createdOf(p));o.edited=Date.now();await put('parts',o);changed++;
     }
     await gc();render();
-    toast(`새 일기 ${added}일을 가져왔어요.${changed?` ${changed}일은 ${how==='append'?'원래 일기 아래에 이어 붙였어요':'가져온 일기로 바꿨어요'}.`:''}${skip?` 똑같은 ${skip}일은 건너뛰었어요.`:''}`,3400);
+    toast(`새 일기 ${added}일을 가져왔어요.${changed?` ${changed}일은 ${how==='append'?'원래 일기 아래에 이어 붙였어요':'가져온 일기로 바꿨어요'}.`:''}${skip?` 똑같은 ${skip}일은 건너뛰었어요.`:''}${bad?` 올바르지 않은 항목 ${bad}개는 가져오지 않았어요.`:''}`,3400);
   }catch(e){toast('가져오지 못했어요. 파일을 다시 골라 주세요.',2600)}
   finally{busy=false}
 }
