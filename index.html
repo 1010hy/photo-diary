@@ -168,6 +168,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* safe values: ids are letters, digits, - and _ only; sizes are positive finite numbers */
 const ID_RE=/^[A-Za-z0-9_-]{1,64}$/;
 const okId=v=>typeof v==='string'&&ID_RE.test(v);
+const isQuota=e=>!!e&&(e.name==='QuotaExceededError'||e.message==='space'||/quota|space/i.test(String(e.message||'')));
 const N=(v,d,max=1e5)=>{v=Number(v);return Number.isFinite(v)&&v>0&&v<=max?v:d};
 const pad=n=>String(n).padStart(2,'0');
 const dayKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -390,7 +391,7 @@ async function handlePick(files){
     if(mode.kind==='collage'&&list.length>MAXC){list=list.slice(0,MAXC);msg=`콜라주에는 ${MAXC}장까지 넣었어요.`}
     if(mode.kind==='addc'){const b=findB(mode.b);list=list.slice(0,MAXC-b.photos.length)}
     const got=[];let fail='';
-    for(const f of list){try{got.push(isV(f)?await addVideo(f):await addPhoto(f))}catch(e){fail=e&&e.message==='big'?'300MB보다 큰 동영상은 넣을 수 없어요.':e&&e.message==='space'?'기기 저장 공간이 모자라서 동영상을 넣지 못했어요.':isV(f)?'동영상을 읽지 못했어요.':'사진을 읽지 못했어요.'}}
+    for(const f of list){try{got.push(isV(f)?await addVideo(f):await addPhoto(f))}catch(e){fail=e&&e.message==='big'?'300MB보다 큰 동영상은 넣을 수 없어요.':isQuota(e)?`기기 저장 공간이 모자라서 ${isV(f)?'동영상':'사진'}을 넣지 못했어요.`:isV(f)?'동영상을 읽지 못했어요.':'사진을 읽지 못했어요.'}}
     if(fail)msg=fail;
     if(!got.length){toast(msg||'사진을 읽지 못했어요.',2800);return}
     let at=mode.at;if(comp.blocks.length===1&&comp.blocks[0].type==='text'&&!comp.blocks[0].text.trim()){comp.blocks=[];at=0}
@@ -416,21 +417,21 @@ async function save(){
       const t=byDay(nd)[0];
       if(t){
         if(!await choose(`${dateLabel(nd)}에는 이미 일기가 있어요. 하루에 일기는 한 편이라서, 이 일기를 그 날 일기 맨 아래에 이어 붙여야 해요.`,[{v:1,l:'그 날 일기 아래에 이어 붙이기',c:'pri'}]))return;
-        t.blocks=[...t.blocks,...blocks];t.edited=now;t.created=Math.min(createdOf(t),createdOf(p));
-        await put('parts',t);await del('parts',p.id);parts=parts.filter(x=>x!==p);msg=`${shortDate(nd)} 일기 아래에 이어 붙였어요.`;
+        const nt={...t,blocks:[...t.blocks,...blocks],edited:now,created:Math.min(createdOf(t),createdOf(p))};
+        await put('parts',nt);Object.assign(t,nt);await del('parts',p.id).catch(()=>{});parts=parts.filter(x=>x!==p);msg=`${shortDate(nd)} 일기 아래에 이어 붙였어요.`;
       }else{
         const c=new Date(createdOf(p)),kd=keyDate(nd);kd.setHours(c.getHours(),c.getMinutes(),c.getSeconds());
-        p.created=createdOf(p);p.day=nd;p.at=kd.getTime();p.blocks=blocks;p.edited=now;await put('parts',p);msg=`${shortDate(nd)} 일기로 옮겼어요.`;
+        const np={...p,created:createdOf(p),day:nd,at:kd.getTime(),blocks,edited:now};await put('parts',np);Object.assign(p,np);msg=`${shortDate(nd)} 일기로 옮겼어요.`;
       }
       if(backTo.startsWith('day-'))backTo='day-'+nd;else selDay=nd===todayKey()?null:nd;
-    }else{p.blocks=blocks;p.edited=now;await put('parts',p)}
-    editing=null;editDay=null;comp=await loadDraft();await gc();toast(msg,2400);
+    }else{const np={...p,blocks,edited:now};await put('parts',np);Object.assign(p,np)}
+    editing=null;editDay=null;comp=await loadDraft().catch(()=>blankComp());await gc().catch(()=>{});toast(msg,2400);
     if(location.hash.slice(1)!==backTo)location.hash=backTo;else render();
     return;
   }
   const now=new Date(),k=curDay(),kd=keyDate(k);if(k!==todayKey())kd.setHours(now.getHours(),now.getMinutes(),now.getSeconds());
   const old=byDay(k)[0];
-  if(old){old.blocks=[...old.blocks,...blocks];old.updated=Date.now();await put('parts',old)}
+  if(old){const nx={...old,blocks:[...old.blocks,...blocks],updated:Date.now()};await put('parts',nx);Object.assign(old,nx)}
   else{const p={id:uid(),day:k,at:k===todayKey()?now.getTime():kd.getTime(),created:now.getTime(),blocks};await put('parts',p);parts.push(p)}comp=blankComp();await del('kv','draft').catch(()=>{});
   navigator.storage?.persist?.().catch(()=>{});
   toast(`${k===todayKey()?'오늘':shortDate(k)} 일기에 이어 붙였어요.`);renderWrite();
@@ -591,7 +592,7 @@ view.addEventListener('click',async e=>{
     else{sel=sel&&sel.b===bid&&sel.i===+i?null:{b:bid,i:+i};if(sel)toast('다른 사진을 누르면 자리가 바뀌어요.')}
     refreshComp();return;
   }
-  if(d.save!==undefined){save().catch(()=>toast('저장하지 못했어요. 다시 눌러 주세요.'));return}
+  if(d.save!==undefined){save().catch(e=>toast(isQuota(e)?'기기 저장 공간이 모자라서 저장하지 못했어요. 공간을 비운 뒤 다시 눌러 주세요.':'저장하지 못했어요. 다시 눌러 주세요.',3000));return}
   if(d.cancel!==undefined){if(!await ask('고친 내용을 버릴까요?','버리기'))return;editing=null;editDay=null;comp=await loadDraft();await gc();location.hash=backTo;render();return}
   if(d.edit){const p=parts.find(x=>x.id===d.edit);if(!p)return;if(!editing){await put('kv',comp,'draft').catch(()=>{})}editing=p.id;editDay=p.day;backTo=location.hash.slice(1)||'write';comp={blocks:structuredClone(p.blocks)};sel=null;scrollTo(0,0);render();return}
   if(d.delp){if(!await ask('이 날 일기를 모두 지울까요? 사진도 함께 지워져요.'))return;await del('parts',d.delp);parts=parts.filter(x=>x.id!==d.delp);await gc();toast('지웠어요.');render();return}
