@@ -276,7 +276,7 @@ function collageHTML(b,edit){
 let parts=[],comp=null,sel=null,editing=null,backTo='write',pickMode=null,busy=false,selDay=null;
 const todayKey=()=>dayKey(new Date());
 const createdOf=p=>p.created||p.at;
-const firstSaved=p=>{const c=new Date(createdOf(p)),k=dayKey(c);return `처음 저장 ${k===p.day?'':shortDate(k)+' '}${timeLabel(c.getTime())}`};
+const firstSaved=p=>{const c=new Date(createdOf(p)),k=dayKey(c);return `최초 저장 ${k===p.day?'':shortDate(k)+' '}${timeLabel(c.getTime())}`};
 let editDay=null;
 const curDay=()=>selDay&&selDay!==todayKey()?selDay:todayKey();
 const shortDate=k=>{const d=keyDate(k);return `${d.getMonth()+1}월 ${d.getDate()}일`};
