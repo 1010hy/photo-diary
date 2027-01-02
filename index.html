@@ -9,23 +9,23 @@
 <title>나의 사진 일기</title>
 <meta name="claude:search" content="아이폰에서 하루에 여러 번 짧게 쓰는 사진 일기 앱. 사진이나 동영상을 붙이고 그 아래에 글을 쓰거나, 사진을 다른 사진 위로 끌어 놓아 2~6장 콜라주로 묶고 아래에 글을 쓴다. 콜라주는 격자 모양이나 옆으로 넘겨 보는 슬라이드 모양으로 바꿀 수 있다. 첫 화면에서 날짜를 바꿔 지난 날의 일기도 쓴다. 블록을 길게 눌러 순서를 바꾸고, 같은 날 더 쓴 내용은 그날 일기 맨 아래에 블록으로 이어 붙어 하루에 일기 한 편이 된다. 기록은 기기 안에 저장된다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Nanum+Gothic:wght@400;700&family=Gothic+A1:wght@400;600&display=swap">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#1f2330;--mut:#676b78;--line:#e3e4ec;--acc:#4c5f9e;--acc-ink:#fff;--soft:#eceffa;--card:#f6f7fb;--warn:#b3412e}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14161d;--ink:#eceef4;--mut:#a3a7b6;--line:#2c303c;--acc:#9fb0eb;--acc-ink:#14161d;--soft:#21263a;--card:#1c1f28;--warn:#f08b76}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#14161d;--ink:#eceef4;--mut:#a3a7b6;--line:#2c303c;--acc:#9fb0eb;--acc-ink:#14161d;--soft:#21263a;--card:#1c1f28;--warn:#f08b76}
+:root{color-scheme:light;--bg:#fbf8f1;--ink:#262421;--mut:#6e6a62;--line:#e4ddcf;--acc:#3a3a3a;--acc-ink:#fff;--soft:#efe8da;--card:#f4efe5;--warn:#b3412e;--fh:"Gowun Dodum",-apple-system,sans-serif;--fb:"Nanum Gothic",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#1a1917;--ink:#ece7dc;--mut:#a8a296;--line:#34312b;--acc:#e6ddcb;--acc-ink:#1a1917;--soft:#292723;--card:#22201d;--warn:#f08b76}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1a1917;--ink:#ece7dc;--mut:#a8a296;--line:#34312b;--acc:#e6ddcb;--acc-ink:#1a1917;--soft:#292723;--card:#22201d;--warn:#f08b76}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--fb);overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .top{background:var(--soft);padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
 .top>div,main>*{max-width:640px;margin-inline:auto}
-h1{font:400 25px/1.15 "Gowun Dodum",-apple-system,sans-serif;margin:0}
+h1{font:400 25px/1.15 var(--fh);margin:0}
 .sub{margin:4px 0 0;color:var(--mut);font-size:15px}
 .back{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0 4px -6px;padding:0 6px;color:var(--acc);font-size:15px}
 main{padding:16px max(16px,env(safe-area-inset-left)) 24px}
-h2{font:400 21px/1.2 "Gowun Dodum",-apple-system,sans-serif;margin:28px 0 12px}
+h2{font:400 21px/1.2 var(--fh);margin:28px 0 12px}
 #blocks{position:relative}
 .blk{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .blk.lift{z-index:5;opacity:.8;box-shadow:0 12px 30px rgba(0,0,0,.22);border-color:var(--acc);transition:none}
@@ -50,7 +50,7 @@ body.dragging #blocks{width:50%;margin-inline:auto}
 body.dragging #blocks textarea{font-size:11px;line-height:1.4;min-height:0;height:auto!important;max-height:3.2em;padding:2px 4px}
 body.dragging #blocks .tr,body.dragging #blocks .cbar,body.dragging #blocks .tc .x,body.dragging .adds,body.dragging #view .note{display:none}
 body.dragging #blocks .ov{width:28px;height:28px;font-size:15px;top:4px;left:4px}
-.blk.drop .ph::after,.blk.drop .cw::after{content:"놓으면 콜라주";position:absolute;inset:0;display:grid;place-items:center;background:rgba(76,95,158,.55);color:#fff;font-weight:700;font-size:14px;z-index:4}
+.blk.drop .ph::after,.blk.drop .cw::after{content:"놓으면 콜라주";position:absolute;inset:0;display:grid;place-items:center;background:rgba(38,36,33,.55);color:#fff;font-weight:700;font-size:14px;z-index:4}
 .toprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dl{position:relative;display:inline-block}
 .dl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;-webkit-appearance:none;appearance:none}
@@ -106,7 +106,7 @@ textarea::placeholder{color:var(--mut)}
 .empty{color:var(--mut);background:var(--card);border-radius:16px;padding:22px 18px;text-align:center}
 .days{display:grid;gap:12px}
 .day{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
-.day .th{width:76px;height:76px;border-radius:12px;background:var(--soft);overflow:hidden;display:grid;place-items:center;color:var(--acc);font:400 26px "Gowun Dodum",sans-serif}
+.day .th{width:76px;height:76px;border-radius:12px;background:var(--soft);overflow:hidden;display:grid;place-items:center;color:var(--acc);font:400 26px var(--fh)}
 .day .th img{width:100%;height:100%;object-fit:cover}
 .day b{display:block;font-size:17px}
 .day span{display:block;color:var(--mut);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -116,6 +116,11 @@ textarea::placeholder{color:var(--mut)}
 .bk .row{display:flex;gap:8px}
 .bk button{flex:1;min-height:44px;border-radius:12px;background:var(--soft);color:var(--acc);font-weight:600;font-size:15px}
 .bk p{color:var(--mut);font-size:13px;line-height:1.5;margin:8px 0 0}
+.fonts{display:grid;gap:8px}
+.fonts button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-weight:400}
+.fonts button[aria-pressed=true]{border:2px solid var(--acc);padding:9px 13px}
+.fonts b{font-weight:400;font-size:18px}
+.fonts span{font-size:14px;color:var(--mut)}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:1px solid var(--line);padding:6px max(12px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));z-index:10}
 .tabs button{min-height:54px;border-radius:12px;font-size:15px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .tabs button[aria-current=page]{color:var(--acc);font-weight:700}
@@ -165,6 +170,22 @@ body.dragging .sla,body.dragging .slc{display:none}
 const $=s=>document.querySelector(s);
 const view=$('#view'),hdr=$('#hdr');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* font choices: heading + body; saved on this device only */
+const SYS='-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif';
+const FONTS=[
+ {k:'d',n:'고운돋움 + 나눔고딕',h:'"Gowun Dodum"',b:'"Nanum Gothic"'},
+ {k:'a',n:'고운돋움 + 아이폰 기본',h:'"Gowun Dodum"',b:''},
+ {k:'b',n:'고운돋움 + 프리텐다드',h:'"Gowun Dodum"',b:'Pretendard'},
+ {k:'c',n:'프리텐다드',h:'Pretendard',b:'Pretendard'},
+ {k:'f',n:'고딕 A1',h:'"Gothic A1"',b:'"Gothic A1"'}
+];
+const fontKey=()=>{try{return localStorage.getItem('diary-font')||'d'}catch(e){return 'd'}};
+function applyFont(k){
+  const f=FONTS.find(x=>x.k===k)||FONTS[0];
+  if((f.h+f.b).includes('Pretendard')&&!document.getElementById('pretendard')){const l=document.createElement('link');l.id='pretendard';l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css';document.head.appendChild(l)}
+  const r=document.documentElement.style;r.setProperty('--fh',`${f.h},${SYS}`);r.setProperty('--fb',f.b?`${f.b},${SYS}`:SYS);
+}
+applyFont(fontKey());
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 /* safe values: ids are letters, digits, - and _ only; sizes are positive finite numbers */
 const ID_RE=/^[A-Za-z0-9_-]{1,64}$/;
@@ -356,6 +377,7 @@ function renderList(){
     const txt=blocks.map(b=>b.text.trim()).find(Boolean)||'사진 기록';
     return `<button class="day" data-day="${esc(k)}"><span class="th">${pid?`<img data-p="${esc(pid)}" alt="">`:keyDate(k).getDate()}</span><span><b>${dateLabel(k)}</b><span>${esc(txt)}</span></span></button>`}).join('')||'<div class="empty">쓰기 화면에서 첫 일기를 남겨 보세요.</div>'}</div>
   <p class="store" id="store">기록과 사진은 이 기기의 이 브라우저 안에만 저장돼요. 다른 기기나 다른 브라우저에서는 보이지 않아요.</p>
+  <div class="bk"><h3>글씨체</h3><div class="fonts">${FONTS.map(f=>`<button data-font="${f.k}" aria-pressed="${f.k===fontKey()}" style="font-family:${esc(f.b?f.b+','+SYS:SYS)}"><b style="font-family:${esc(f.h+','+SYS)}">${esc(f.n)}</b><span>오늘은 날씨가 맑아서 산책을 했다.</span></button>`).join('')}</div><p>이 기기에서만 바뀌어요. 일기 내용은 그대로예요.</p></div>
   <div class="bk"><h3>일기 백업</h3><div class="row"><button data-export ${parts.length?'':'disabled'}>일기 내보내기</button><button data-import>일기 가져오기</button></div><p>내보내기는 모든 일기의 글, 사진, 동영상, 날짜를 파일 하나로 저장해요. 동영상이 있으면 파일이 아주 커질 수 있어요. 가져오기는 그 파일을 골라 일기를 되살려요.</p></div></div>`;
   fillImgs(view);
   navigator.storage?.estimate?.().then(e=>{const el=$('#store');if(el&&e.usage)el.textContent+=` 지금 쓰는 공간은 약 ${(e.usage/1048576).toFixed(1)}MB예요.`}).catch(()=>{});
@@ -612,6 +634,7 @@ view.addEventListener('click',async e=>{
   if(d.cancel!==undefined){if(!await ask('편집한 내용을 버릴까요?','버리기'))return;editing=null;editDay=null;comp=await loadDraft();await gc();location.hash=backTo;render();return}
   if(d.edit){const p=parts.find(x=>x.id===d.edit);if(!p)return;if(!editing){await put('kv',comp,'draft').catch(()=>{})}editing=p.id;editDay=p.day;backTo=location.hash.slice(1)||'write';comp={blocks:structuredClone(p.blocks)};sel=null;scrollTo(0,0);render();return}
   if(d.delp){if(!await ask('이 날 일기를 모두 삭제할까요? 사진도 함께 삭제돼요.'))return;await del('parts',d.delp);parts=parts.filter(x=>x.id!==d.delp);await gc();toast('삭제했어요.');render();return}
+  if(d.font){try{localStorage.setItem('diary-font',d.font)}catch(e){}applyFont(d.font);view.querySelectorAll('[data-font]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.font===d.font)));return}
   if(d.export!==undefined){exportAll();return}
   if(d.import!==undefined){$('#impf').click();return}
   if(d.day){location.hash='day-'+d.day;scrollTo(0,0);return}
